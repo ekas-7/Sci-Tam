@@ -8,6 +8,7 @@ import {
   TOTAL_NUMBERS,
   GameState,
   WinningPatterns,
+  QuestionItem,
 } from './types';
 
 /**
@@ -124,6 +125,7 @@ export function initializeGame(): GameState {
   return {
     calledNumbers: [],
     currentNumber: null,
+    currentQuestion: null,
     remainingNumbers: shuffleArray(allNumbers),
     isGameOver: false,
   };
@@ -132,15 +134,18 @@ export function initializeGame(): GameState {
 /**
  * Calls the next number in the game
  */
-export function callNextNumber(state: GameState): GameState {
+export function callNextNumber(state: GameState, questions: QuestionItem[]): GameState {
   if (state.remainingNumbers.length === 0) {
     return { ...state, isGameOver: true };
   }
 
   const [nextNumber, ...remaining] = state.remainingNumbers;
+  const currentQuestion = questions.find((q) => q.id === nextNumber) || null;
+  
   return {
     ...state,
     currentNumber: nextNumber,
+    currentQuestion,
     calledNumbers: [...state.calledNumbers, nextNumber],
     remainingNumbers: remaining,
     isGameOver: remaining.length === 0,

@@ -1,26 +1,34 @@
 'use client';
 
-import { TOTAL_NUMBERS } from '@/lib/tambola';
+import { TOTAL_NUMBERS, QuestionItem } from '@/lib/tambola';
 import { cn } from '@/lib/utils';
 
 interface NumberBoardProps {
   calledNumbers: Set<number>;
   currentNumber: number | null;
+  currentQuestion: QuestionItem | null;
+  questions: QuestionItem[];
   className?: string;
 }
 
-export function NumberBoard({ calledNumbers, currentNumber, className }: NumberBoardProps) {
+export function NumberBoard({ 
+  calledNumbers, 
+  currentNumber, 
+  currentQuestion,
+  questions,
+  className 
+}: NumberBoardProps) {
   // Create array of numbers 1-90
   const numbers = Array.from({ length: TOTAL_NUMBERS }, (_, i) => i + 1);
 
   return (
     <div className={cn('space-y-4', className)}>
-      {/* Current Number Display */}
-      <div className="flex flex-col items-center gap-2">
-        <span className="text-sm font-medium text-muted-foreground">Current Number</span>
+      {/* Current Question Display */}
+      <div className="flex flex-col items-center gap-3">
+        <span className="text-sm font-medium text-muted-foreground">Current Question</span>
         <div
           className={cn(
-            'flex h-20 w-20 items-center justify-center rounded-full text-3xl font-bold transition-all duration-300',
+            'flex h-16 w-16 items-center justify-center rounded-full text-2xl font-bold transition-all duration-300',
             currentNumber
               ? 'bg-primary text-primary-foreground animate-pulse shadow-lg'
               : 'bg-muted text-muted-foreground'
@@ -28,19 +36,29 @@ export function NumberBoard({ calledNumbers, currentNumber, className }: NumberB
         >
           {currentNumber ?? '-'}
         </div>
+        {currentQuestion && (
+          <div className="text-center space-y-2 max-w-md">
+            <p className="text-lg font-medium">{currentQuestion.question}</p>
+            <p className="text-xl font-bold text-primary">{currentQuestion.answer}</p>
+          </div>
+        )}
       </div>
 
       {/* Number Grid */}
       <div className="rounded-lg border bg-card p-3">
         <div className="grid grid-cols-10 gap-1">
-          {numbers.map((num) => (
-            <NumberCell
-              key={num}
-              number={num}
-              isCalled={calledNumbers.has(num)}
-              isCurrent={num === currentNumber}
-            />
-          ))}
+          {numbers.map((num) => {
+            const question = questions.find((q) => q.id === num);
+            return (
+              <NumberCell
+                key={num}
+                number={num}
+                isCalled={calledNumbers.has(num)}
+                isCurrent={num === currentNumber}
+                answer={question?.answer}
+              />
+            );
+          })}
         </div>
       </div>
 
@@ -63,6 +81,7 @@ interface NumberCellProps {
   number: number;
   isCalled: boolean;
   isCurrent: boolean;
+  answer?: string;
 }
 
 function NumberCell({ number, isCalled, isCurrent }: NumberCellProps) {

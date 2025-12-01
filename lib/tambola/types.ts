@@ -19,6 +19,13 @@ export const COLUMN_RANGES: [number, number][] = [
   [80, 90],
 ];
 
+// Question/Answer item from JSON
+export interface QuestionItem {
+  id: number;
+  question: string;
+  answer: string;
+}
+
 // Cell in a Tambola ticket (null means empty cell)
 export type TicketCell = number | null;
 
@@ -32,6 +39,7 @@ export type TambolaTicket = TicketRow[];
 export interface GameState {
   calledNumbers: number[];
   currentNumber: number | null;
+  currentQuestion: QuestionItem | null;
   remainingNumbers: number[];
   isGameOver: boolean;
 }

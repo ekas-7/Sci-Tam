@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TambolaTicket } from './TambolaTicket';
 import { NumberBoard } from './NumberBoard';
@@ -11,6 +11,7 @@ import {
   GameState,
   TambolaTicket as TambolaTicketType,
   WinningPatterns as WinningPatternsType,
+  QuestionItem,
   generateTicket,
   initializeGame,
   callNextNumber,
@@ -21,9 +22,20 @@ const MAX_TICKETS = 6;
 const MIN_TICKETS = 1;
 
 export function TambolaGame() {
+  // Questions from JSON
+  const [questions, setQuestions] = useState<QuestionItem[]>([]);
+  
   // Game state
   const [gameState, setGameState] = useState<GameState>(() => initializeGame());
   const [tickets, setTickets] = useState<TambolaTicketType[]>(() => [generateTicket()]);
+
+  // Load questions on mount
+  useEffect(() => {
+    fetch('/questions_answers.json')
+      .then((res) => res.json())
+      .then((data: QuestionItem[]) => setQuestions(data))
+      .catch((err) => console.error('Failed to load questions:', err));
+  }, []);
 
   // Memoized set for O(1) lookup
   const calledNumbersSet = useMemo(
@@ -39,8 +51,8 @@ export function TambolaGame() {
 
   // Handlers
   const handleCallNumber = useCallback(() => {
-    setGameState((prev) => callNextNumber(prev));
-  }, []);
+    setGameState((prev) => callNextNumber(prev, questions));
+  }, [questions]);
 
   const handleResetGame = useCallback(() => {
     setGameState(initializeGame());
@@ -65,8 +77,8 @@ export function TambolaGame() {
       <div className="flex items-center justify-between">
         <div className="flex-1" />
         <div className="text-center flex-1">
-          <h1 className="text-4xl font-bold tracking-tight">Tambola</h1>
-          <p className="text-muted-foreground">The classic Indian Housie game</p>
+          <h1 className="text-4xl font-bold tracking-tight">Science Tambola</h1>
+          <p className="text-muted-foreground">ਵਿਗਿਆਨ ਤੰਬੋਲਾ - Learn Science with Fun!</p>
         </div>
         <div className="flex-1 flex justify-end">
           <ThemeToggle />
@@ -89,12 +101,14 @@ export function TambolaGame() {
         {/* Number Board */}
         <Card>
           <CardHeader>
-            <CardTitle>Number Board</CardTitle>
+            <CardTitle>Question Board</CardTitle>
           </CardHeader>
           <CardContent>
             <NumberBoard
               calledNumbers={calledNumbersSet}
               currentNumber={gameState.currentNumber}
+              currentQuestion={gameState.currentQuestion}
+              questions={questions}
             />
           </CardContent>
         </Card>
@@ -110,27 +124,31 @@ export function TambolaGame() {
             {/* Called Numbers History */}
             <div className="space-y-2">
               <h4 className="text-sm font-medium text-muted-foreground">
-                Last 10 Called Numbers
+                Last 10 Called Questions
               </h4>
               <div className="flex flex-wrap gap-2">
                 {gameState.calledNumbers
                   .slice(-10)
                   .reverse()
-                  .map((num, idx) => (
-                    <span
-                      key={num}
-                      className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
-                        idx === 0
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-muted text-muted-foreground'
-                      }`}
-                    >
-                      {num}
-                    </span>
-                  ))}
+                  .map((num, idx) => {
+                    const q = questions.find((question) => question.id === num);
+                    return (
+                      <span
+                        key={num}
+                        className={`inline-flex h-8 min-w-8 px-2 items-center justify-center rounded-full text-xs font-bold ${
+                          idx === 0
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-muted text-muted-foreground'
+                        }`}
+                        title={q?.question}
+                      >
+                        {num}
+                      </span>
+                    );
+                  })}
                 {gameState.calledNumbers.length === 0 && (
                   <span className="text-sm text-muted-foreground">
-                    No numbers called yet
+                    No questions called yet
                   </span>
                 )}
               </div>
@@ -152,6 +170,7 @@ export function TambolaGame() {
                 <TambolaTicket
                   ticket={ticket}
                   calledNumbers={calledNumbersSet}
+                  questions={questions}
                 />
                 <WinningPatterns
                   patterns={ticketPatterns[index]}
@@ -171,7 +190,7 @@ export function TambolaGame() {
               🎉 Game Over! 🎉
             </h3>
             <p className="text-muted-foreground">
-              All 90 numbers have been called. Click &quot;New Game&quot; to play again!
+              All 90 questions have been called. Click &quot;New Game&quot; to play again!
             </p>
           </CardContent>
         </Card>
